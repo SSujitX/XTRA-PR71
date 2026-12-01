@@ -5,10 +5,34 @@ It installs a new control panel at `http://192.168.0.1` and makes "4G only" a re
 
 ![Mobile network page](screenshots/mobile-network.png)
 
+## What you get
+
+| | Stock | With this kit |
+|---|---|---|
+| Network choice | 4G/3G/2G, 3G/2G, 2G | **4G only**, 3G and 2G, 2G only |
+| Falls back to 2G/3G | Yes, and the page can still say 4G | No. 4G or nothing |
+| Page at 192.168.0.1 | Operator's page | Own panel: 9 pages, dark mode, phone layout, no PC needed |
+| USSD | Fails on 4G | Steps to 2G, answers menus, returns to 4G |
+| Messages | Basic | Full text, search, reply, bulk delete |
+| Operator | Profile name | Detected from the SIM (Grameenphone, Robi, Cirkle/Airtel, Banglalink, Teletalk) |
+| Signal, SINR, history | Partial | Shown, with "No service" when there is none |
+
+It **can't** add 5G (the chip is 4G), VoLTE, a stronger signal, or unlock a SIM-locked router.
+
 **Download:** [latest release](https://github.com/SSujitX/XTRA-PR71/releases/latest). Extract the whole zip first.
 Don't run anything from inside the zip.
 
 ## Will it work on my router?
+
+The first router shows, on its System page: model **MIFI_8310_m1c**, software **1.00ME**, hardware **A3**. Build:
+`uis8310_csm18-06m_stoneoim_jc22 ... halo-stable_user_20221110174140`.
+
+| Your router | What to do |
+|---|---|
+| PR71, check says COMPATIBLE | Install. Same files, so it should behave the same |
+| PR71, check says NOT COMPATIBLE | Don't force it. Port it: prompt 2 in [PROMPTS.md](PROMPTS.md) and [HOW-IT-WAS-DONE](docs/HOW-IT-WAS-DONE.md) |
+| Other Unisoc UIS8310/UMS9117 router | Only the method may apply. Never flash these images |
+| Any other chip | Doesn't apply |
 
 Only if the firmware is **exactly the same version**. `1-CHECK.bat` reads the router and says COMPATIBLE or
 NOT COMPATIBLE. It writes nothing, but the router restarts, so its Wi-Fi is off for about a minute.
@@ -28,6 +52,8 @@ NOT COMPATIBLE. It writes nothing, but the router restarts, so its Wi-Fi is off 
 7. Run `2-INSTALL.bat` and type `YES`. About 3 minutes. **Don't unplug USB or touch the battery** until it says **DONE**.
 8. Wait a minute, open `http://192.168.0.1`, press **Ctrl+F5** and sign in with the router's usual password.
 9. On **Overview** choose **4G only**. On **Wi-Fi** set a strong password.
+10. Wait a minute and run `5-VERIFY.bat` with USB connected. **SAME AS THE FIRST ROUTER** means the panel files, the
+    chosen mode and the modem's 4G lock all match. It only reads.
 
 During steps 6 and 7 the lights, Wi-Fi and SPRD AT disappear and "SPRD U2S Diag" shows up. That is normal.
 Each run saves that router's firmware in `backups`. Keep it.
@@ -61,7 +87,7 @@ This fixed the first router every time it got stuck. **Never do it while the win
 
 ## Go back to the original
 
-Run `3-RESTORE.bat` and type `YES`.
+Run `3-RESTORE.bat` and type `YES`. Your settings stay as they are.
 
 ## What the panel can't do
 
