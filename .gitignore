@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+source/dist/
+
+# firmware read from your own router: never commit
+backups/*
+!backups/README.txt
+nv*.bin
+boot*.bin
+*.zip
