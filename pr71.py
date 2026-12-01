@@ -353,7 +353,7 @@ def verify():
         return False, "not the kit's file"
 
     def mode():
-        m = re.search(r"netType(?:\u003e|\W)+(\d)", web_get("/jsonp_internetconn?callback=cb").decode("utf8", "replace"))
+        m = re.search(r"netType(?:\W|u003e)+(\d)", web_get("/jsonp_internetconn?callback=cb").decode("utf8", "replace"))
         if not m:
             return None, "the router did not report its mode"
         names = {"2": "4G only", "1": "3G and 2G", "0": "2G only"}
