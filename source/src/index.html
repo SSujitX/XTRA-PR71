@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>XTRA PR71</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a56d6'/%3E%3Cpath d='M8 20v4M13.3 16v8M18.7 12v12M24 8v16' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles_mini.css?v=@VER@">
+</head>
+<body>
+<noscript>This page needs JavaScript.</noscript>
+
+<div class="signin" id="signin" hidden>
+  <div class="signin-in">
+    <div class="signin-status">
+      <div class="rat none" id="siRat">…</div>
+      <div><b id="siOp">Reading status</b><p id="siLine"></p></div>
+    </div>
+    <form id="siForm" novalidate>
+      <h1>Sign in to your router</h1>
+      <label for="siUser">Username</label>
+      <input class="input" id="siUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" value="admin">
+      <label for="siPass">Password</label>
+      <div class="pw">
+        <input class="input" id="siPass" type="password" autocomplete="current-password" maxlength="32">
+        <button type="button" class="btn ghost icon" id="siEye" aria-label="Show password" aria-pressed="false"></button>
+      </div>
+      <p class="field-err" id="siErr" role="alert" hidden></p>
+      <button class="btn" id="siGo">Sign in</button>
+    </form>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+  <aside class="rail">
+    <div class="device"><b>XTRA PR71</b><span id="devSub">Pocket router</span></div>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#overview" data-icon="activity">Overview</a>
+      <a href="#mobile" data-icon="tower">Mobile network</a>
+      <a href="#usage" data-icon="chart">Data usage</a>
+      <a href="#wifi" data-icon="wifi">Wi-Fi</a>
+      <a href="#devices" data-icon="devices">Devices</a>
+      <span class="sep" role="separator"></span>
+      <a href="#messages" data-icon="message">Messages</a>
+      <a href="#contacts" data-icon="contacts">Contacts</a>
+      <a href="#ussd" data-icon="hash">USSD</a>
+      <span class="sep" role="separator"></span>
+      <a href="#system" data-icon="sliders">System</a>
+    </nav>
+    <div class="links">
+      <div class="link-state" aria-live="polite"><span class="led" id="led"></span><span id="ledText">Connecting</span></div>
+      <button class="out" id="signOut">Sign out</button>
+    </div>
+  </aside>
+  <main id="main">
+    <section class="page" id="p-overview"></section>
+    <section class="page" id="p-mobile"></section>
+    <section class="page" id="p-usage"></section>
+    <section class="page" id="p-wifi"></section>
+    <section class="page" id="p-devices"></section>
+    <section class="page" id="p-messages"></section>
+    <section class="page" id="p-contacts"></section>
+    <section class="page" id="p-ussd"></section>
+    <section class="page" id="p-system"></section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="js/rel/jquery.min.js?v=@VER@"></script>
+</body>
+</html>
