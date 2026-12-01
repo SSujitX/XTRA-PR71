@@ -22,11 +22,19 @@ SHA = {
     "webres_panel.bin": "fc46d359641e2af6113ca1d0f58c5e0179c391b907286be49b167946a10e2b0d",
     "user_original.bin": "eba75421594eddcd191f9604263ce92de3b2eaf7a48ee06a04b6a829b81b2d04",
     "user_4glock.bin": "be2b3aa6589d24e00696915226c3d640f226dde50807c003bad776658a05683f",
-    "fdl1.bin": None, "fdl2.bin": None,
+    "fdl1.bin": "5c08d9456f2372e03025bc395e82cd37658db1a98de44afb9d43968819389ac5",
+    "fdl2.bin": "f363848d6b623c8e30338b300e64d00c2b286f65d308a931f2cabe4024a8b99d",
 }
 HDR, ESC = 0x7E, 0x7D
 CONNECT, START, MIDST, END, EXEC, RESET, READ, ERASE, KEEP = 0, 1, 2, 3, 4, 5, 6, 0x0A, 0x13
 ACK, VER, READ_REPLY = 0x80, 0x81, 0x93
+POWER_CYCLE = """Power-cycle the router, then run the same file again:
+  1. Unplug the USB cable.
+  2. Take the battery out and wait 15 seconds.
+  3. Put the battery back.
+  4. Hold the power button 3 to 5 seconds until the lights come on.
+  5. Wait about 60 seconds, then plug USB in again.
+Unplugging USB alone is not enough: the battery keeps it in service mode."""
 sha = lambda b: hashlib.sha256(b).hexdigest()
 
 
@@ -62,6 +70,8 @@ class Link:
         self.sp = serial.Serial(port, 115200, timeout=0.3, write_timeout=5)
         self.sp.dtr = self.sp.rts = True
         self.crc = True
+        # True while this router may be half written: it is then never restarted
+        self.hold = journal().is_file()
 
     def send(self, typ, data=b""):
         body = struct.pack(">HH", typ, len(data)) + data
@@ -161,18 +171,22 @@ class Link:
 # ------------------------------------------------------------------ connecting
 def ports():
     import serial.tools.list_ports as lp
-    at = dl = None
+    at, dl = [], []
     for p in lp.comports():
         if p.vid == 0x1782 and p.pid == 0x4D00:
-            dl = p.device
+            dl.append(p.device)
         elif "SPRD AT" in (p.description or ""):
-            at = p.device
-    return at, dl
+            at.append(p.device)
+    if len(at) > 1 or len(dl) > 1:
+        raise Stop("More than one router (or Unisoc device) is connected. Leave only one plugged in.")
+    return (at or [None])[0], (dl or [None])[0]
 
 
 def connect():
     import serial
     at, dl = ports()
+    if at and dl:
+        raise Stop("More than one router (or Unisoc device) is connected. Leave only one plugged in.")
     if not at and not dl:
         raise Stop("No router found. Power it on, plug it in by USB, install the driver (README step 2) and try again.")
     if not dl:
@@ -189,10 +203,13 @@ def connect():
             time.sleep(0.2)
             dl = ports()[1]
         if not dl:
-            raise Stop("The router did not enter service mode. Nothing was changed. Replug it and try again.")
+            raise Stop("The router did not enter service mode. Nothing was changed.\n" + POWER_CYCLE)
     time.sleep(1.5)
-    link = Link(dl)
-    link.load()
+    try:
+        link = Link(dl)
+        link.load()
+    except Exception as e:
+        raise Stop(f"The service-mode connection failed ({e}). Nothing was written in this run.\n" + POWER_CYCLE)
     print("Connected")
     return link
 
@@ -203,7 +220,7 @@ def kit_files():
         p = (TOOLS if name.startswith("fdl") else FW) / name
         if not p.is_file():
             raise Stop(f"Missing file: {p}")
-        if want and sha(p.read_bytes()) != want:
+        if sha(p.read_bytes()) != want:
             raise Stop(f"{p.name} is damaged. Copy the kit again.")
 
 
@@ -236,34 +253,46 @@ def put(link, part, new, old):
     """Write one partition and verify it; on failure put the old content back."""
     addr = PARTS[part][0]
     journal().write_text(part)
+    link.hold = True
     for attempt in range(1, 4):
         print(f"Writing {part}, attempt {attempt}. DON'T UNPLUG")
         link.write(addr, new)
         if link.read(addr, len(new)) == new:
             print("  verified")
             journal().unlink(missing_ok=True)
+            link.hold = False
             return
         print("  read-back differs")
-    print("Putting the previous content back")
+    print("Putting a working version back")
     link.write(addr, old)
     if link.read(addr, len(old)) == old:
         journal().unlink(missing_ok=True)
-        raise Stop(f"{part} could not be written. The previous content is back.")
-    raise Stop(f"{part} could not be written OR rolled back. See 'If it was cut off' in README.md.")
+        link.hold = False
+        raise Stop(f"{part} could not be written. A working version is back.")
+    raise Stop(f"{part} could not be written OR rolled back. It stays in service mode.\n{POWER_CYCLE}\nType SAME when asked.")
 
 
 def change(link, want):
     cur, state = backup(link)
     bad = [p for p, s in state.items() if s == "unknown"]
-    if bad and want and journal().is_file() and bad == [journal().read_text().strip()]:
+    cut_off = bool(bad) and journal().is_file() and bad == [journal().read_text().strip()]
+    link.hold = cut_off
+    if cut_off and want:
         print(f"An earlier write of {bad[0]} on a router was cut off.")
         if input("If THIS is that same router, type SAME to repair it: ").strip().upper() == "SAME":
+            # if the repair fails, fall back to stock, never to the half-written copy
+            cur[bad[0]] = (FW / PARTS[bad[0]][2]).read_bytes()
             bad = []
+    if bad and cut_off:
+        raise Stop(f"{bad[0]} does not match. A write was cut off earlier, so this may be a half-written router.\n"
+                   "To repair it, run 2-INSTALL or 3-RESTORE again and type SAME. A different router only needs this:\n"
+                   + POWER_CYCLE)
     if bad:
         raise Stop("NOT COMPATIBLE: " + ", ".join(bad) + " is a different firmware version. Nothing was changed.\n"
                    "Use the 'port to another firmware' prompt in PROMPTS.md with the backup folder above.")
     if want is None:
         print("\nCOMPATIBLE. State:", state)
+        print("Nothing was written. The router restarts now; its Wi-Fi is back in about a minute.")
         return
     for part, (_a, size, stock, mod) in PARTS.items():
         new = (FW / (stock if want == "stock" else mod)).read_bytes()
@@ -299,14 +328,16 @@ def main(argv):
     except Stop as e:
         print("\nSTOPPED:", e)
         return 2
-    except Exception as e:
-        print("\nSTOPPED: the USB connection failed:", e)
-        if journal().is_file():
-            print("It was cut off while writing. See 'If it was cut off' in README.md, then run the same command again.")
+    except (Exception, KeyboardInterrupt) as e:
+        print("\nSTOPPED:", e or type(e).__name__)
+        if link and link.hold:
+            print("A write was cut off. After the steps below, type SAME when asked.")
+        if link or not isinstance(e, EOFError):
+            print(POWER_CYCLE)
         return 3
     finally:
         # never restart a router that is half written
-        if link and not journal().is_file():
+        if link and not link.hold:
             link.reset()
 
 
