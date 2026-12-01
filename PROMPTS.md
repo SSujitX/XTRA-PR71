@@ -20,8 +20,8 @@ Goal: install the panel and the 4G lock.
 3. Only if it says COMPATIBLE: wait until SPRD AT is back, ask me for a clear YES, then run
    "echo YES | python pr71.py install". If it ever asks for SAME, I run 2-INSTALL.bat myself.
    Run it in one go, in the foreground, with at least 10 minutes of time. Never stop it, run two at once, or open the COM port from another tool meanwhile.
-4. After DONE wait 60 seconds. Check that http://192.168.0.1 serves the new page. I choose "4G only" on Overview;
-   then check that AT+SPTESTMODEM? on the SPRD AT port starts with 3.
+4. After DONE wait 60 seconds. I choose "4G only" on Overview. Then run "python pr71.py verify" and show me the output.
+   It must say SAME AS THE FIRST ROUTER. Explain any FAIL or SKIP line.
 5. Finish with a list: done and verified / done but not verified / not done.
 If anything is NOT COMPATIBLE or a check fails, stop and tell me. Don't work around it.
 ```
@@ -80,7 +80,7 @@ PC, so guide me one step at a time and wait for my answer after each step.
 Rules:
 - Use only the bat files in the kit. Don't invent commands, flash addresses, files or other flashing tools.
 - After each bat file, ask me to paste the whole window text, and tell me what it means before the next step.
-- Only let me run 2-INSTALL.bat after 1-CHECK.bat said COMPATIBLE.
+- Only let me run 2-INSTALL.bat after 1-CHECK.bat said COMPATIBLE. Finish with 5-VERIFY.bat.
 - If it stops, use the README's table and "Battery reset" steps. Never tell me to remove the battery or USB while
   the window says "Writing".
 - Never suggest the router page's firmware upload, a factory reset, or files from another router (nv, boot0, boot1).
