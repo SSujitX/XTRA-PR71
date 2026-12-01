@@ -1,0 +1,327 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+    "http://www.w3.org/TR/html4/loose.dtd">
+
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta http-equiv="Cache-Control" content="max-age=3600" />
+	<link rel="icon" href="data:;base64,=">
+
+    <title>Banglalink WiFi</title>
+    <link rel="shortcut icon" href="images/Banglalink.ico">
+	<link rel="stylesheet" type="text/css" href="css/styles_mini.css?webroot=true" media="all">
+    <script type="text/javascript" src="js/rel/jquery.min.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript">
+        var g_platformName = "mifi";
+        var LOCAL_HOST_IP = "/";
+        var REMOTE_HOST_IP = "/";
+		var LOCAL_LANGUAGE = "";
+		var DEFAULT_MAXNUM = 10;
+        if (typeof jQuery == 'undefined') {
+            //document.location = "http://192.168.0.1?c=" + (new Date()).valueOf();
+            window.location.reload(true);
+        }
+    </script>
+	<!--
+    <script type="text/javascript" src="js/jquery/jquery.i18n.properties-1.0.4.js?webroot=true" language="javascript"></script>
+	-->
+    <script type="text/javascript" src="js/rel/all-library.js"></script>
+    <script type="text/javascript" src="js/rel/knockout-2.1.0.js"></script>
+    <script type="text/javascript" src="js/rel/all-controls_mini.js" language="javascript"></script>
+	<script type="text/javascript" src="js/rel/ajax_calls_mini.js" language="javascript"></script>
+    <!--<script type="text/javascript" src="js/base/ajax_calls.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/base/utils.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/base/xml_helper.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/base/layout_manager.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/base/validator.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/base/xcConfirm.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/controls/enabled_disabled.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/controls/ip_address.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/controls/visible_invisible.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/controls/allow_deny.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/controls/always_ondemand.js?webroot=true" language="javascript"></script>
+    <script type="text/javascript" src="js/controls/ascii_hex.js?webroot=true" language="javascript"></script>
+	-->
+    <script type="text/javascript" src="js/rel/db_net_pb_ussd_wire_mini.js" language="javascript"></script>
+    <script type="text/javascript" src="js/rel/internet_router_sms_mini.js" language="javascript"></script>
+    <script type="text/javascript" src="js/rel/WebDavObj_mini.js" language="javascript"></script>
+
+    <link type="application/rss+xml" rel='alternate' href='ap-x.rss'/>
+
+    <script type="text/javascript">
+        //  var locale;
+        function setLocale(value){
+            setCookie("locale",value,365);
+            setLocalization(getCookie('locale'));
+            var strLocale=getCookie('locale');
+            var locale_lan;
+         //   if(strLocale == 'cn')
+         //       locale_lan= 'cn';
+         //   else
+                locale_lan = 'en';
+         //   postXMLlocale("locale", "<?xml version=\"1.0\" encoding=\"US-ASCII\"?><RGW><locale><language>"+locale_lan+"</language></locale></RGW>",15000);
+
+         displayControls();
+         document.getElementById("tbarouter_username").focus();
+
+         var url = LOCAL_HOST_IP+"jsonp_set_locale";
+         $.ajax({
+            url: url,
+            dataType: "jsonp",
+            data: "locale=" + value,
+            async:false,
+            cache:false,
+            beforeSend: function(xhr) {
+                xhr.setRequestHeader("Authorization",getAuthHeader("GET"));
+                xhr.setRequestHeader("Expires", "-1");
+                xhr.setRequestHeader("Cache-Control","no-store, no-cache, must-revalidate");
+                xhr.setRequestHeader("Pragma", "no-cache");
+            },
+            success: function (content) {
+                console.log("set locale ok");
+		LOCAL_LANGUAGE = value;
+            }
+        });
+     }
+
+     function  displayControls(){
+        document.getElementById("laUsername").innerHTML=jQuery.i18n.prop("laUsername");
+        document.getElementById("laPassword").innerHTML=jQuery.i18n.prop("laPassword");
+        document.getElementById("btnSignIn").value = jQuery.i18n.prop("btnSignIn");
+            // document.getElementById("btnSharedFile").value = jQuery.i18n.prop("btnSharedFile");
+          //  document.getElementById("lTitleUAPXC").innerHTML = jQuery.i18n.prop("lTitleUAPXC");
+            // document.getElementById("lacopyright").innerHTML = jQuery.i18n.prop("lacopyright");
+
+        }
+
+        /*function sharefile()
+         {
+         document.getElementById("divAdminApp").style.width="1000px";
+         document.getElementById("divAdminApp").innerHTML = callProductHTML("WebDav/WebDav_Share.html?webroot=true");
+         document.getElementById("lTitleShareFile").innerHTML = jQuery.i18n.prop("lTitleShareFile");
+         document.getElementById("ShareFileBack").innerHTML=jQuery.i18n.prop("ShareFileBack");
+         ShareFileShowInit();
+     }*/
+
+     function Login()
+     {
+        var username=encodeURIComponent(document.getElementById("tbarouter_username").value);
+        var password=encodeURIComponent(document.getElementById("tbarouter_password").value);
+        var login_done;
+            //setLocalization(getCookie("locale"));
+            if(username=="" ||password=="") {
+                document.getElementById('lloginfailed').style.display = 'block';
+                document.getElementById("lloginfailed").innerHTML = jQuery.i18n.prop("lloginfailedempty");
+                if(login_done == 0)
+                    document.getElementById("lloginfailed").innerHTML = jQuery.i18n.prop("lloginfailed");
+                else if(login_done == -1)
+                    document.getElementById("lloginfailed").innerHTML = jQuery.i18n.prop("lnoconn");
+            } else {
+                doLogin(username,password, loginSucess);
+            }
+}
+
+function loginSucess(login_done) {
+console.log("loginSucess login_done = ",login_done);
+    if(login_done == 1){
+        document.getElementById("divAdminApp").innerHTML =callProductHTML("html/adminApp.html?webroot=true");
+        document.getElementById("lableWelcome").innerHTML = jQuery.i18n.prop("lableWelcome");
+        document.getElementById("quickSetup").innerHTML = jQuery.i18n.prop("quickSetupName");
+        document.getElementById("MainHelp").innerHTML = jQuery.i18n.prop("helpName");
+        document.getElementById("MainLogOut").innerHTML = jQuery.i18n.prop("LogOutName");
+        document.getElementById("divAdminApp").className = "";
+        document.getElementsByTagName("body")[0].className = "";
+        initAPP();
+    }
+    else {
+        document.getElementById('lloginfailed').style.display = 'block';
+        if(login_done == 0)
+            document.getElementById("lloginfailed").innerHTML = jQuery.i18n.prop("lloginfailed");
+        else if(login_done == -1)
+            document.getElementById("lloginfailed").innerHTML = jQuery.i18n.prop("lnoconn");
+    }
+}
+
+function checkEnter(e)
+{
+    var characterCode;
+    console.log("checkEnter e = ", e);
+    if(e && e.which){
+    //console.log("checkEnter 111");
+        e = e
+        characterCode = e.which
+    } else {
+    //console.log("checkEnter 222");
+        e = event
+        characterCode = e.keyCode
+    }
+    if(characterCode == 13){
+    //console.log("checkEnter 333");
+        Login();
+    }
+}
+function hideError(){
+    document.getElementById('lloginfailed').style.display = 'none';
+}
+var versionString;
+function initIndex(){
+    if("IE6" == GetBrowserType())
+    {
+
+        var fileref=document.createElement('script');
+        fileref.setAttribute("type","text/javascript");
+        fileref.setAttribute("src", 'js/jquery/jquery.bgiframe.min.js?webroot=true');
+
+        document.getElementsByTagName("head")[0].appendChild(fileref);
+    }
+            //deleted by notion yinwei 20151030
+            /*var objXML =  $().XML_Operations();
+             var versionXMLData = getVersionXML("version_num.txt");
+             var versionXML = objXML.getXMLDOCVersion(versionXMLData);
+
+             var strVesrion =  $(versionXML).find("firmware_version").text();
+             strVesrion=strVesrion.substring(strVesrion.indexOf("UAPXC", 0),strVesrion.length);
+             strVesrion=strVesrion.replace("_"," ");
+             //document.getElementById("version").innerHTML=strVesrion;
+             versionString = strVesrion;
+             var Last_loginString = "Last Login Time: ";
+             var lastLoginXMLData = getLastLoginXML("last_login.txt");
+             var lastlogindateXML = objXML.getXMLDOCVersion(lastLoginXMLData);
+             var Last_loginTime = $(lastlogindateXML).find("last_login").text();
+             if(Last_loginTime != '')
+             Last_loginString = Last_loginString + Last_loginTime
+             else
+             Last_loginString = ""
+         document.getElementById("last_login").innerHTML=Last_loginString;*/
+
+
+         document.getElementById("tbarouter_username").focus();
+         var xml = callProductXML("locale");
+         //var language = $(xml).find("language").text();
+         var language = "en";;
+         var default_maxnum = $(xml).find("default_maxnum").text();
+         LOCAL_LANGUAGE = language;
+         if (default_maxnum != "") {
+             DEFAULT_MAXNUM = parseInt(default_maxnum);
+         }
+         //console.log("default_maxnum=",default_maxnum);
+         //console.log("LOCAL_LANGUAGE=",LOCAL_LANGUAGE);
+         //console.log("DEFAULT_MAXNUM=",DEFAULT_MAXNUM);
+         var jsSrc =(navigator.language || navigator.browserLanguage).toLowerCase();
+
+            //added by notion yecong 20150422
+            var nt_ver_no = $(xml).find("version_num").text();
+            // document.getElementById("version").innerHTML = nt_ver_no;
+            versionString = nt_ver_no;
+            //alert("ok");
+
+			if (language == "")
+			{
+		        if(jsSrc.indexOf('cn')>=0)
+		        {
+			    setLocale("cn");
+		            setLocalization("cn");
+		            setCookie("locale", "cn", 365);
+		        }
+		        else
+		        {
+			    setLocale("en");
+		            setLocalization("en");
+		            setCookie("locale", "en", 365);
+		        }
+			} else {
+		        if(language == "cn")
+		        {
+		            setLocalization("cn");
+		            setCookie("locale", "cn", 365);
+		        }
+		        else
+		        {
+		            setLocalization("en");
+		            setCookie("locale", "en", 365);
+		        }
+			}
+            setCookie("platform", "mifi", 365);
+
+            displayControls();
+
+        }
+
+
+        function initAPP(){
+            document.title = jQuery.i18n.prop("lTitleUAPXC");
+            //console.log("66666666666666666666666");
+            //document.getElementById("lVesrion").innerHTML = versionString;
+            // document.getElementById("lacopyright").innerHTML = jQuery.i18n.prop("lacopyright");
+            initmb();
+
+            //var qs_complete;
+            //var xml = getData("qs_complete");
+            //qs_complete=$(xml).find("qs_complete").text();
+            //if ( qs_complete == "0" ) {
+            //    sm("MBQuickSetup",650,320);
+            //    localizeQuickSetupMB();
+            //    createMenuFromXML();  //added by nt yinei 20151030
+            //}
+            //else
+            //{
+                console.log("777777777777777777777");
+                createMenuFromXML();
+                createMenu(1);
+            //}
+        }
+
+
+        function btnSkipQSClicked()
+        {
+            if(document.getElementById("chkSkip").checked) {
+                var mapData = new Array(0);
+                mapData = putMapElement(mapData,"RGW/management/qs_complete","1",0);
+              //  postXML("qs_complete", g_objXML.getXMLDocToString(g_objXML.createXML(mapData)));
+          }
+          document.getElementById("lableWelcome").innerHTML = jQuery.i18n.prop("lableWelcome");
+//            document.getElementById("quickSetupSpan").innerHTML = '<a href="#."  onclick="quickSetup()" id="quickSetup" >Quick Setup</a>  |  <a href="#." id="HelpName" onclick="getMainHelp()">Help</a>  |  <a href="#."  id="LogOutName"  onclick="logOut()">Log Out</a>';
+document.getElementById("quickSetupSpan").innerHTML = '<a href="#." id="HelpName" onclick="getMainHelp()">Help</a>  |  <a href="#."  id="LogOutName"  onclick="logOut()">Log Out</a>';
+
+         //   document.getElementById("quickSetup").innerHTML = jQuery.i18n.prop("quickSetupName");
+         document.getElementById("HelpName").innerHTML = jQuery.i18n.prop("helpName");
+         document.getElementById("LogOutName").innerHTML = jQuery.i18n.prop("LogOutName");
+         hm();
+            //createMenuFromXML();  //deleted by nt yinei 20151030
+            createMenu(1);
+
+        }
+    </script>
+</head>
+<body onload="initIndex()" class="loginBody">
+    <div class="liginbox" id="divAdminApp">
+        <!--<span class="mar_logo">&nbsp;</span>-->
+        <img src="images/logo.png" alt="" style="float: right;"/><br class="clear" />
+        <div class="box1">
+            <div class="title_box"><label id='' style="font-weight: bold;hight 20px"></label></div>
+            <div class="box2">
+                <a href="#." onclick="setLocale('en')">English</a>
+       </div>
+
+       <label id='laWelcome' data-locale = "laWelcome" style="font-weight: bold; ">Welcome to Banglalink</label>
+       <div class="box3">
+        <label id='laUsername'>Username</label>
+        <input type='text'  name='router_username' maxlength="32" value='' id='tbarouter_username' class='textfield' onchange='hideError()' />
+        <br />
+        <label id='laPassword'>Password</label>
+        <input type='password' value='' id='tbarouter_password' maxlength="32" class='textfield' onkeypress='checkEnter(event)' />
+        <br />
+        <label class='error' id='lloginfailed'  style='display: none'>Invalid username or password </label>
+        <label class='error' id='E7683FTEFTA8HT08HFH09'  style='display: none'> </label>
+        <input name="" type="button" class="button" id="btnSignIn" value="Sign In" onclick='Login()' />
+        <br />
+        <!--<input name="" style="margin-left:450px; padding:2px 0px;" type="button" class="button" id="btnSharedFile" value="Share File" onclick='sharefile()' /> -->
+    </div>
+    </div><!--<label id="lacopyright" class="copy" style="align:left"></label>
+    <label id="version" class="version"></label>-->
+    <label id="last_login" class="copy" style="align:left" ></label>
+</div>
+
+
+</body>
+</html>
