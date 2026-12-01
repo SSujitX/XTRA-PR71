@@ -7,7 +7,7 @@ Unisoc UIS8310 / UMS9117, MOCOR RTOS, STONEOIM web server. No signature check wa
 ## Service mode
 `AT+AUTODLOADER` on the SPRD AT port reboots into the boot ROM. Load FDL1 to 0x6200 (CRC16 framing), FDL2 to
 0x80100000 (checksum framing). Do everything in one session: reopening the port after FDL2 is loaded wedges the
-router until the battery is pulled. If USB drops while loading, the router reboots unharmed.
+router until the battery is pulled (steps in README, "Battery reset"; unplugging USB alone doesn't help). If USB drops while loading, the router reboots unharmed.
 
 | Block | Content | Size |
 |---|---|---|
