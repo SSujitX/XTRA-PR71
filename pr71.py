@@ -4,11 +4,12 @@
   python pr71.py install    the same, then install the panel and the 4G lock
   python pr71.py restore    put the stock firmware back
   python pr71.py reboot     restart a router whose web page is stuck
+  python pr71.py verify     after installing: does it work like the first router? (read-only, no restart)
 
 Nothing is erased unless the router's own firmware is byte-for-byte the version this kit was made for.
 Every run saves a backup first, every write is read back and compared, and a failed write is rolled back.
 """
-import hashlib, json, struct, sys, time
+import hashlib, json, re, struct, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -24,6 +25,9 @@ SHA = {
     "user_4glock.bin": "be2b3aa6589d24e00696915226c3d640f226dde50807c003bad776658a05683f",
     "fdl1.bin": "5c08d9456f2372e03025bc395e82cd37658db1a98de44afb9d43968819389ac5",
     "fdl2.bin": "f363848d6b623c8e30338b300e64d00c2b286f65d308a931f2cabe4024a8b99d",
+}
+WEB = {  # URL: (offset in webres, size)
+    "/": (0x1E7ECC, 15091), "/css/styles_mini.css": (0x130348, 91448), "/js/rel/jquery.min.js": (0x146880, 95957),
 }
 HDR, ESC = 0x7E, 0x7D
 CONNECT, START, MIDST, END, EXEC, RESET, READ, ERASE, KEEP = 0, 1, 2, 3, 4, 5, 6, 0x0A, 0x13
@@ -304,9 +308,91 @@ def change(link, want):
     print("\nDONE. The router restarts now. Open http://192.168.0.1 in a minute and press Ctrl+F5.")
 
 
+def web_get(path):
+    import urllib.request
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    req = urllib.request.Request("http://192.168.0.1" + path, headers={"Cache-Control": "no-cache"})
+    return opener.open(req, timeout=15).read()
+
+
+def ask_modem(port, command):
+    import serial
+    with serial.Serial(port, 115200, timeout=0.3, write_timeout=3) as s:
+        s.dtr = s.rts = True
+        s.reset_input_buffer()
+        s.write(command.encode() + b"\r")
+        out, end = b"", time.time() + 5
+        while time.time() < end and b"OK\r" not in out and b"ERROR" not in out:
+            out += s.read(256)
+    return out.decode("ascii", "replace")
+
+
+def verify():
+    """Read-only comparison with the first router. Returns 0 only if every check could be made and passed."""
+    results = []
+
+    def check(name, job):
+        try:
+            ok, note = job()
+        except Exception as e:
+            ok, note = None, f"could not check: {e}"
+        results.append(ok)
+        print({True: "PASS ", False: "FAIL ", None: "SKIP "}[ok], name, "-", note)
+
+    image = (FW / "webres_panel.bin").read_bytes()
+
+    def page(path):
+        at, size = WEB[path]
+        got, want = web_get(path), image[at : at + size]
+        if got == want:
+            return True, "identical to the kit"
+        if want.strip() in got:
+            return True, "the kit's page; something on this PC (an ad blocker?) added to it"
+        if path == "/" and b"jquery.min.js?v=" in got:
+            return None, "the panel, but altered on the way (ad blocker?) or another build"
+        return False, "not the kit's file"
+
+    def mode():
+        m = re.search(r"netType(?:\u003e|\W)+(\d)", web_get("/jsonp_internetconn?callback=cb").decode("utf8", "replace"))
+        if not m:
+            return None, "the router did not report its mode"
+        names = {"2": "4G only", "1": "3G and 2G", "0": "2G only"}
+        return m[1] == "2", names.get(m[1], m[1]) + ("" if m[1] == "2" else " is selected. Choose 4G only on Overview, wait a minute")
+
+    def modem():
+        at, dl = ports()
+        if not at:
+            return None, "plug in USB and wait for SPRD AT"
+        m = re.search(r"SPTESTMODEM:?\s*(\d+)", ask_modem(at, "AT+SPTESTMODEM?"))
+        if not m:
+            return None, "the modem did not answer"
+        return m[1] == "3", {"3": "modem is locked to 4G", "6": "modem is on automatic: the 4G lock is NOT installed"}.get(
+            m[1], f"modem mode {m[1]}, expected 3")
+
+    def registered():
+        at, _ = ports()
+        if not at:
+            return None, "plug in USB and wait for SPRD AT"
+        m = re.search(r"CEREG:\s*\d+,\s*(\d+)", ask_modem(at, "AT+CEREG?"))
+        if not m:
+            return None, "the modem did not answer"
+        return m[1] in "15", "registered on 4G" if m[1] in "15" else "no 4G here right now (signal or SIM)"
+
+    for path in WEB:
+        check("page " + path, lambda: page(path))
+    check("selected mode", mode)
+    check("4G lock", modem)
+    check("4G network", registered)
+    if all(results):
+        print("\nSAME AS THE FIRST ROUTER: panel, mode and 4G lock all match.")
+        return 0
+    print("\nNOT CONFIRMED. See the FAIL and SKIP lines above. Nothing was changed.")
+    return 2
+
+
 def main(argv):
     what = argv[1] if len(argv) == 2 else ""
-    if what not in ("check", "install", "restore", "reboot"):
+    if what not in ("check", "install", "restore", "reboot", "verify"):
         print(__doc__)
         return 1
     try:
@@ -317,6 +403,8 @@ def main(argv):
     link = None
     try:
         kit_files()
+        if what == "verify":
+            return verify()
         if what in ("install", "restore"):
             print("Keep USB connected and the battery in and above 50%. This takes about 3 minutes.")
             if input("Type YES to continue: ").strip().upper() != "YES":
