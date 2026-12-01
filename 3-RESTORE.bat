@@ -1,5 +1,9 @@
 @echo off
-cd /d "%~dp0"
-python -m pip show pyserial >nul 2>&1 || python -m pip install pyserial
-python pr71.py restore
+if not exist "%~dp0tools\run.bat" goto notextracted
+call "%~dp0tools\run.bat" restore
+exit /b %ERRORLEVEL%
+
+:notextracted
+echo Extract the whole zip to a folder first, then run this from there.
 pause
+exit /b 1
